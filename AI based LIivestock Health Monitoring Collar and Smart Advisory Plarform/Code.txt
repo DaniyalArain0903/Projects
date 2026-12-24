@@ -1,0 +1,57 @@
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+// Pin definitions
+#define ONE_WIRE_BUS 4  // DS18B20 data pin connected to GPIO 4
+#define BUZZER_PIN   5  // Buzzer connected to GPIO 5
+
+// Setup a oneWire instance to communicate with any OneWire devices
+OneWire oneWire(ONE_WIRE_BUS);
+
+// Pass our oneWire reference to Dallas Temperature.
+DallasTemperature sensors(&oneWire);
+
+void setup() {
+  // Initialize Serial Monitor for debugging
+  Serial.begin(115200);
+  
+  // Initialize the DS18B20 sensor
+  sensors.begin();
+  
+  // Initialize buzzer pin as output
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW); // Ensure buzzer is off initially
+}
+
+void loop() {
+  // Request temperature readings from the sensor
+  sensors.requestTemperatures(); 
+  
+  // Fetch temperature in Celsius
+  float temperatureC = sensors.getTempCByIndex(0);
+
+  // Check if reading is valid (DS18B20 returns -127 if disconnected)
+  if (temperatureC == DEVICE_DISCONNECTED_C) {
+    Serial.println("Error: Could not read temperature data");
+    digitalWrite(BUZZER_PIN, LOW); // Turn off buzzer on error
+    delay(2000);
+    return;
+  }
+
+  // Print temperature to Serial Monitor
+  Serial.print("Current Temperature: ");
+  Serial.print(temperatureC);
+  Serial.println(" °C");
+
+  // Core Logic: Beep if below 36°C or above 40°C
+  if (temperatureC < 36.0 || temperatureC > 40.0) {
+    digitalWrite(BUZZER_PIN, HIGH); // Turn buzzer ON
+    Serial.println("⚠️ ALERT: Temperature out of range! Buzzer ON.");
+  } else {
+    digitalWrite(BUZZER_PIN, LOW);  // Turn buzzer OFF
+    Serial.println("✅ Temperature normal. Buzzer OFF.");
+  }
+
+  // Wait 1 second before the next reading
+  delay(1000);
+}
